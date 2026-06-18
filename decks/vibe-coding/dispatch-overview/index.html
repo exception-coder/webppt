@@ -345,6 +345,32 @@ process.exit(命中 ? <span class="y">2</span> : <span class="c">0</span>);     
     </div>
   </section>
 
+  <!-- 5c warn 先行 → 数据驱动 block -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">规则怎么落地 · 先 warn 后 block</div>
+      <h2 class="head">不一上来就拦：<span class="acc">warn 先行，用命中数据决定升不升 block</span></h2>
+      <p style="margin-top:10px;font-size:15px;color:var(--ink-soft);max-width:880px">同事最反感「一改代码就被硬拦」。所以新规则默认 <code>warn</code>（只提示、放行），命中时悄悄记一笔，攒一段数据再决定要不要升 <code>block</code>——<b style="color:var(--ink)">拦不拦，用数字说话</b>。</p>
+
+      <div class="life" style="margin-top:22px">
+        <div class="lstage"><div class="ph">① warn 命中</div><div class="lt">team-standards / coding-profiles</div><p>4 道 warn hook 命中即放行，同时本地记一行——<b style="color:var(--ink)">只写本地、绝不阻断编辑</b>。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">② 落本地</div><div class="lt">~/.kai-toolbox/hook-events.jsonl</div><p><code>ts/user/rule/mode/tool/file</code>，best-effort，失败也不影响放行/拦截。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">③ 汇聚</div><div class="lt">\\IT01\版本更新\vibecoding</div><p>计划任务 / SessionStart 顺手同步，<b style="color:var(--ink)">每人一文件</b>、无写冲突。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage" style="border-color:var(--primary)"><div class="ph" style="color:var(--primary)">④ 周报定夺</div><div class="lt">yoooni-hook-report</div><p>聚合出命中排行 / warn-block 占比 → <b style="color:var(--ink)">用数据决定升不升 block</b>。</p></div>
+      </div>
+
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card c-hook"><h3>📊 周报出什么</h3><p>规则命中 Top · 谁命中最多 · warn vs block · 按 hook / 插件。<b style="color:var(--ink)">命中量大且集中</b> → 真痛点，可升 block；<b style="color:var(--ink)">分散且多为一次性</b> → 疑似误报，先优化判定。</p></div>
+        <div class="card c-skill"><h3>🎛️ 一键调档</h3><p>每条规则三档：<code>warn</code>（默认提示）/ <code>block</code>（硬拦）/ <code>off</code>（关）。环境变量即时切，<b style="color:var(--ink)">无需改代码</b>。</p></div>
+      </div>
+
+      <div class="keyline" style="margin-top:14px">把「拦不拦」从拍脑袋变成 <b style="color:var(--ink)">数据驱动</b>：先观察、再收紧——同事更买账，规则也更准。</div>
+    </div>
+  </section>
+
   <!-- 6 coding-profiles -->
   <section class="slide">
     <div class="inner">
@@ -457,22 +483,20 @@ process.exit(命中 ? <span class="y">2</span> : <span class="c">0</span>);     
       <div class="code">
 <span class="g"># 在 Claude Code 里说一句「安装公司团队工具」→ yoooni-install-team-tools skill 启动</span>
 
-<span class="mcp" style="color:var(--mcp)"># ① 脚本(install-team-tools.ps1) 自动执行 —— 你不用手敲</span>
-<span class="g">git clone/pull 2 个 MCP 仓</span>(project-domain-knowledge 引擎 + cross-project-topology 知识)  <span class="g"># 插件那 2 个不 clone</span>
+<span class="mcp" style="color:var(--mcp)"># 全程脚本(install-team-tools.ps1)自动执行 —— 无需手敲；已装的自动跳过(更新走「更新公司套件」skill)</span>
+<span class="g">git clone 缺失的 4 个仓</span>(已存在则跳过，不重复 clone)
 cd project-domain-knowledge && <span class="c">npm install</span> && <span class="c">npm run build</span>   <span class="g"># 构建唯一引擎</span>
-<span class="c">claude mcp add</span> <span class="b">domain-knowledge</span> -- node .../dist/server.js                 <span class="g"># 注册实例①</span>
-<span class="c">claude mcp add</span> <span class="b">cross-topology</span> -e <span class="y">DOMAIN_KB_DIR</span>=.../knowledge -- node .../dist/server.js  <span class="g"># 实例②(同引擎)</span>
-
-<span style="color:var(--slash)"># ② 唯一要你手敲（slash 命令，脚本只能打印、你照着敲）—— 在 Claude Code 会话里</span>
-<span class="y">/plugin marketplace add</span> https://gitee.com/wyoooni/team-standards.git          <span class="g"># 先注册市场(来源)</span>
-<span class="y">/plugin install</span> team-standards@team-standards                                  <span class="g"># 再从市场装</span>
-<span class="y">/plugin marketplace add</span> https://gitee.com/wyoooni/project-coding-profiles.git
-<span class="y">/plugin install</span> project-coding-profiles@project-coding-profiles
-<span class="y">/reload-plugins</span>                                                                <span class="g"># 重载生效</span>
+<span class="c">claude mcp add</span> <span class="b">domain-knowledge</span> -e <span class="y">DOMAIN_KB_DIR</span>=.../knowledge <span class="y">'--'</span> node .../dist/server.js  <span class="g"># 实例①</span>
+<span class="c">claude mcp add</span> <span class="b">cross-topology</span>   -e <span class="y">DOMAIN_KB_DIR</span>=.../knowledge <span class="y">'--'</span> node .../dist/server.js  <span class="g"># 实例②(同引擎)</span>
+<span class="c">claude plugin marketplace add</span> https://gitee.com/wyoooni/team-standards.git    <span class="g"># 注册市场(来源)</span>
+<span class="c">claude plugin install</span> <span class="b">team-standards@team-standards</span>                       <span class="g"># 从市场装(脚本代敲，不用 slash)</span>
+<span class="c">claude plugin marketplace add</span> https://gitee.com/wyoooni/project-coding-profiles.git
+<span class="c">claude plugin install</span> <span class="b">project-coding-profiles@project-coding-profiles</span>
       </div>
       <div class="keyline" style="margin-top:14px;font-size:clamp(12.5px,1.55vw,15px)">
-        ✅ <b style="color:var(--mcp)">① 脚本自动：只 clone 2 个 MCP 仓 + 构建 + 两个 claude mcp add</b>（幂等）。为什么只 2 个？<b style="color:var(--ink)">MCP 跑本地文件</b>（dist/server.js + knowledge 目录）必须 clone；<b style="color:var(--ink)">插件不用 clone</b>——走市场由 Claude Code 自取。
-        <br>⌨️ <b style="color:var(--slash)">② 插件两步、都得你手敲</b>：先 <code>/plugin marketplace add &lt;gitee 仓&gt;</code>（注册市场/来源）→ 再 <code>/plugin install &lt;插件&gt;@&lt;市场&gt;</code>。<b style="color:var(--ink)">没注册市场就装不了</b>；slash 命令脚本代不了，只能打印出来你照敲。
+        ✅ <b style="color:var(--mcp)">全自动</b>：<code>claude mcp add</code>（2 个 MCP 实例）+ <code>claude plugin install</code>（2 个插件）一把梭，幂等——<b style="color:var(--ink)">已装的自动跳过、不重装</b>。MCP 必须 clone（跑本地 dist/server.js + knowledge）；插件不 clone，走市场由 Claude Code 自取。
+        <br>🔁 <b style="color:var(--primary)">唯一人工</b>：第一次装 <code>yoooni-daily-plugin</code> 那一下；装完插件<b style="color:var(--ink)">重启会话生效</b>。<b style="color:var(--ink)">更新别重跑安装</b>——交给「更新公司套件」skill。
+        <br>⚠️ <b style="color:var(--hook)">两个坑</b>：PowerShell 里 <code>'--'</code> 要带引号（否则变参 <code>-e</code> 吞掉 node 路径报错）；插件名须带 <code>@marketplace</code> 全限定（裸名 not found）。
       </div>
       <div class="twoinst">
         <div class="inst"><div class="h">🔌 domain-knowledge</div><p>引擎指向 <code>project-domain-knowledge/knowledge</code> · 业务真理（稳定少改）</p></div>
@@ -504,16 +528,16 @@ cd project-domain-knowledge && <span class="c">npm install</span> && <span class
       <div class="life" style="margin-top:22px">
         <div class="lstage" style="border-color:var(--primary)"><div class="ph" style="color:var(--primary)">① 一次安装</div><div class="lt">yoooni-daily-plugin</div><p>一次 marketplace add + install，从此它当"管家"。</p></div>
         <div class="larr">→</div>
-        <div class="lstage"><div class="ph">② 开会话即刷</div><div class="lt">SessionStart hook</div><p>每天后台 git pull + 必要时重建公司 MCP 仓，不阻塞会话。</p></div>
+        <div class="lstage"><div class="ph">② 开会话即刷</div><div class="lt">SessionStart hook</div><p>每天后台 git pull + 必要时重建 MCP 仓 + <code>claude plugin update</code> 自动更新插件，不阻塞会话。</p></div>
         <div class="larr">→</div>
-        <div class="lstage"><div class="ph">③ 会话外也刷</div><div class="lt">Windows 计划任务</div><p>每 4 小时自动同步，Claude Code 没开也保持最新。</p></div>
+        <div class="lstage"><div class="ph">③ 会话外也刷</div><div class="lt">Windows 计划任务</div><p>每 4 小时自动同步 MCP + 插件，Claude Code 没开也保持最新。</p></div>
         <div class="larr">→</div>
-        <div class="lstage"><div class="ph">④ 插件有新版</div><div class="lt">自动提示 + 一键</div><p>新版提示带进上下文，一句"更新公司套件"即更。</p></div>
+        <div class="lstage"><div class="ph">④ 插件有新版</div><div class="lt">自动更新 · 重启生效</div><p>marketplace update + plugin update 自动跑完，重启会话即加载新版。</p></div>
       </div>
 
       <div class="grid g2" style="margin-top:18px">
         <div class="card c-mcp"><h3>✅ MCP 层 = 全自动</h3><p>业务知识 / DDL / 引擎跑本地文件，<code>git pull</code> + 重建即最新，<b style="color:var(--ink)">零操作</b>。</p></div>
-        <div class="card c-slash"><h3>⚠️ 插件层 = 一键</h3><p>装/更新走 <code>/plugin</code> slash、脚本代不了；做到<b style="color:var(--ink)">自动检测 + 一句话更新</b>。</p></div>
+        <div class="card c-skill"><h3>✅ 插件层 = 全自动</h3><p>走 <code>claude plugin</code> CLI（marketplace update + update）脚本代跑，<b style="color:var(--ink)">更新后重启会话生效</b>，不再需要手敲 slash。</p></div>
       </div>
 
       <div class="big-quote" style="margin-top:20px;font-size:clamp(18px,2.6vw,28px)">规范、知识、套件——<em>装一次，之后自己保持最新</em>。<br>人只管提需求，工具自己进化。</div>
