@@ -6,16 +6,19 @@
 
 ```
 webppt/
-├── index.html          # 门户首页，自动作为部署根页面，列出所有 deck
-├── decks/              # 每个子目录是一个独立的展示工程
-│   └── hello-deck/     # 示例：纯 HTML/CSS/JS 单页
-│       └── index.html
+├── index.html                          # 门户首页，自动作为部署根页面，按分类列出所有 deck
+├── decks/                              # 按「分类 / deck」两级组织
+│   └── vibe-coding/                    # 分类（大类）
+│       └── dispatch-overview/          # 一个独立展示工程
+│           └── index.html              # AI 工具体系 · 调度全景
 ├── .gitignore
 └── README.md
 ```
 
-新增一个展示页：在 `decks/` 下新建目录放 `index.html` 即可，
-线上访问路径为 `https://<域名>/decks/<目录名>/`。
+- **新增一张展示页**：在对应分类下新建 `decks/<分类>/<deck>/index.html`，
+  线上路径为 `https://<域名>/decks/<分类>/<deck>/`，再到门户 `index.html` 加一张卡片。
+- **新增一个分类**：在 `decks/` 下开新目录，门户里加一个 `<h2 class="cat">` + 一个 `.grid`。
+- 纯静态、无构建：每个 deck 就是一个独立 HTML，互不干扰。
 
 ## 部署（Git 驱动，提交即上线）
 

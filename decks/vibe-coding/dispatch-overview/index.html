@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 工具体系 · 调度全景 Web PPT</title>
+<style>
+  :root{
+    --bg:#111318; --panel:#181c22; --panel2:#202631; --ink:#f2f0e8; --ink-soft:#b8b7ad; --ink-faint:#7e827b;
+    --border:#303640;
+    --primary:#8fb7a5;
+    --hook:#d9827a; --skill:#7fa7c8; --mcp:#8fbf9f; --slash:#d6b36a;
+    --plugin:#a796c8; --mcpc:#79aeb8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--bg);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+  code,.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+
+  /* progress bar */
+  #prog{position:fixed;top:0;left:0;height:2px;background:var(--primary);opacity:.7;z-index:100;transition:width .35s ease;width:0}
+
+  /* deck */
+  #deck{position:relative;width:100%;height:100%}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(32px,6vw,90px);opacity:0;visibility:hidden;transform:translateY(14px);
+    transition:opacity .4s ease,transform .4s ease;overflow:auto}
+  .slide.active{opacity:1;visibility:visible;transform:none;z-index:2}
+  .slide::-webkit-scrollbar{width:0}
+
+  .inner{max-width:1080px;margin:0 auto;width:100%}
+
+  /* slide bg accents */
+  .slide:first-of-type::before{content:"";position:absolute;inset:0;z-index:-1;
+    background-image:linear-gradient(rgba(143,183,165,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(143,183,165,.02) 1px,transparent 1px);
+    background-size:54px 54px;mask:radial-gradient(900px 520px at 80% 0%,#000,transparent)}
+
+  .kchip{display:inline-block;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--primary);
+    border:1px solid var(--border);padding:5px 14px;border-radius:99px;margin-bottom:26px}
+  h1.big{font-size:clamp(34px,6vw,66px);font-weight:850;line-height:1.14;letter-spacing:-.8px}
+  h1.big .hl{color:var(--primary)}
+  h2.head{font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:-.4px;line-height:1.2}
+  h2.head .acc{color:var(--primary)}
+  .sub{font-size:clamp(16px,2vw,21px);color:var(--ink-soft);margin-top:22px;max-width:860px;line-height:1.6}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;color:var(--primary);text-transform:uppercase;margin-bottom:14px}
+
+  /* generic grid cards */
+  .grid{display:grid;gap:18px;margin-top:34px}
+  .g2{grid-template-columns:1fr 1fr} .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:900px){.g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px;border-left:2px solid var(--c,var(--primary))}
+  .card h3{font-size:clamp(18px,2.2vw,23px);font-weight:800;display:flex;align-items:center;gap:10px}
+  .card .badge{font-size:11px;font-weight:700;padding:3px 11px;border-radius:99px;color:var(--c,var(--primary));background:transparent;border:1px solid var(--border)}
+  .card p{font-size:clamp(13px,1.5vw,15.5px);color:var(--ink-soft);margin-top:13px;line-height:1.6}
+  .card .mini{margin-top:13px;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px}
+  .card code{color:var(--c,var(--skill));font-size:.92em}
+
+  .c-hook{--c:var(--hook)} .c-skill{--c:var(--skill)} .c-mcp{--c:var(--mcp)} .c-slash{--c:var(--slash)}
+  .c-plugin{--c:var(--plugin)} .c-mcpc{--c:var(--mcpc)}
+
+  .who{font-size:12.5px;color:var(--ink-faint);margin-top:5px}
+
+  /* project detail slide */
+  .pd{display:grid;grid-template-columns:300px 1fr;gap:30px;margin-top:30px;align-items:start}
+  @media(max-width:880px){.pd{grid-template-columns:1fr;gap:18px}}
+  .pd .role{font-size:15.5px;color:var(--ink-soft);line-height:1.65;margin-top:14px}
+  .pd .nm{font-size:clamp(22px,3vw,30px);font-weight:850;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .pd .formtag{font-size:11px;font-weight:700;padding:2px 10px;border-radius:99px;background:transparent;border:1px solid var(--border)}
+  .formtag.p{color:var(--plugin)} .formtag.m{color:var(--mcpc)}
+  .pd .pkg{font-family:"SF Mono",ui-monospace,monospace;font-size:12.5px;color:var(--ink-faint);margin-top:10px}
+  .dlist{display:grid;gap:13px}
+  .drow{display:flex;align-items:flex-start;gap:12px;font-size:clamp(13px,1.6vw,16px);line-height:1.5}
+  .mchip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;color:var(--ink-soft);background:transparent;border:1px solid var(--border);white-space:nowrap;flex-shrink:0;margin-top:2px}
+  .mchip.hook{color:var(--hook)} .mchip.skill{color:var(--skill)} .mchip.mcp{color:var(--mcp)} .mchip.slash{color:var(--slash)}
+  .drow .tx{color:var(--ink-soft)} .drow .tx b{color:var(--ink)} .drow code{color:var(--skill);font-size:.92em}
+
+  /* timeline steps */
+  .steps{display:grid;gap:14px;margin-top:28px}
+  .step{display:grid;grid-template-columns:64px 1fr;gap:18px;align-items:center}
+  .step .num{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    font-size:26px;font-weight:900;background:var(--panel2);border:2px solid var(--c);color:var(--c)}
+  .step.hook{--c:var(--hook)} .step.skill{--c:var(--skill)} .step.mcp{--c:var(--mcp)} .step.slash{--c:var(--slash)}
+  .step .bd{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:15px 19px}
+  .step .bd h4{font-size:clamp(15px,1.9vw,19px);font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .step .bd .mchip{margin-top:0}
+  .step .bd p{font-size:clamp(12.5px,1.5vw,15px);color:var(--ink-soft);margin-top:6px}
+  .step .bd code{color:var(--skill);font-size:.92em}
+
+  /* wiring code */
+  .code{margin-top:26px;background:#080b12;border:1px solid var(--border);border-radius:14px;padding:22px 24px;
+    font-family:"SF Mono",ui-monospace,monospace;font-size:clamp(12px,1.5vw,15px);line-height:1.85;color:var(--ink-soft);overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  .code .c{color:var(--mcp)} .code .y{color:var(--slash)} .code .g{color:var(--ink-faint)} .code .b{color:var(--skill)}
+  .twoinst{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  @media(max-width:760px){.twoinst{grid-template-columns:1fr}}
+  .inst{background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:18px}
+  .inst .h{font-weight:800;font-size:17px;color:var(--mcpc)}
+  .inst p{font-size:13.5px;color:var(--ink-soft);margin-top:8px}.inst code{font-size:12px;color:var(--ink-soft)}
+
+  .keyline{margin-top:26px;font-size:clamp(15px,2vw,20px);color:var(--ink);background:#11192a;border:1px solid var(--border);
+    border-left:4px solid var(--mcp);border-radius:0 12px 12px 0;padding:18px 22px;line-height:1.6}
+  .keyline b{color:#fff}
+  /* slide 4b · 生命周期 */
+  .life{margin-top:22px;display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .lstage{flex:1;min-width:160px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
+  .lstage .ph{font-size:11px;font-weight:800;color:var(--ink-faint);letter-spacing:.5px}
+  .lstage .lt{font-size:15px;font-weight:850;margin-top:4px}
+  .lstage p{font-size:12px;color:var(--ink-soft);margin-top:7px;line-height:1.55}
+  .larr{display:flex;align-items:center;color:var(--ink-faint);font-size:20px;font-weight:800}
+  @media(max-width:820px){.larr{transform:rotate(90deg);justify-content:center;width:100%}}
+  .rel{margin-top:20px;display:grid;gap:8px}
+  .relhead,.rrow{display:grid;grid-template-columns:120px 1fr 1fr 90px;gap:12px;align-items:center}
+  .relhead{font-size:11px;font-weight:800;color:var(--ink-faint);letter-spacing:.5px;padding:0 4px}
+  .rrow{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--c,var(--skill));border-radius:11px;padding:11px 13px}
+  .rrow.hook{--c:var(--hook)} .rrow.skill{--c:var(--skill)} .rrow.mcp{--c:var(--mcp)} .rrow.slash{--c:var(--slash)}
+  .rrow .m{font-weight:850;font-size:14.5px;color:var(--c)}
+  .rrow .cell{font-size:12px;color:var(--ink-soft);line-height:1.5}
+  .rrow .cell b{color:var(--ink)}
+  .rrow .who{font-size:11px;font-weight:800;color:var(--c);text-align:center}
+  @media(max-width:820px){.relhead{display:none}.rrow{grid-template-columns:1fr;gap:4px}}
+  .big-quote{font-size:clamp(24px,3.6vw,40px);font-weight:850;line-height:1.4;letter-spacing:-.3px}
+  .big-quote em{font-style:normal;color:var(--primary)}
+
+  .legend{margin-top:30px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink-soft)}
+  .legend .l{display:inline-flex;align-items:center;gap:8px}
+  .legend .d{width:13px;height:13px;border-radius:4px}
+
+  .statline{margin-top:34px;display:flex;gap:12px;flex-wrap:wrap}
+  .statline span{background:#141a28;border:1px solid var(--border);padding:9px 15px;border-radius:10px;font-size:14px;color:var(--ink-soft)}
+
+  /* controls */
+  #ctrl{position:fixed;bottom:22px;right:26px;z-index:60;display:flex;align-items:center;gap:12px}
+  .nav{width:46px;height:46px;border-radius:50%;background:var(--panel);border:1px solid var(--border);color:var(--ink);
+    font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .nav:hover{background:var(--panel2);border-color:var(--primary);color:var(--primary)}
+  #count{font-size:14px;color:var(--ink-faint);font-variant-numeric:tabular-nums;min-width:54px;text-align:center}
+  #dots{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:9px}
+  #dots i{width:9px;height:9px;border-radius:50%;background:var(--border);cursor:pointer;transition:.2s}
+  #dots i.on{background:var(--primary);transform:scale(1.25)}
+  #hint{position:fixed;bottom:24px;left:26px;z-index:60;font-size:12.5px;color:var(--ink-faint)}
+  .ftitle{position:fixed;top:16px;left:26px;z-index:60;font-size:12.5px;color:var(--ink-faint);font-weight:700;letter-spacing:.5px}
+  @media(max-width:680px){#dots,#hint{display:none}}
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+<div class="ftitle">AI 工具体系 · 调度全景</div>
+<div id="deck">
+
+  <!-- 1 cover -->
+  <section class="slide active">
+    <div class="inner">
+      <span class="kchip">PLUGIN &amp; MCP · 调度全景</span>
+      <h1 class="big">5 个项目 · 2 种形态<br><span class="hl">4 种调度方式</span></h1>
+      <p style="margin-top:14px;font-size:14.5px;color:var(--ink-faint);letter-spacing:.3px">4 种 =　<b style="color:var(--hook)">Hook</b> 确定性拦截　·　<b style="color:var(--skill)">Skill</b> 语义触发　·　<b style="color:var(--mcp)">MCP 工具</b> 按需调用　·　<b style="color:var(--slash)">Slash</b> 人工命令</p>
+      <p class="sub">每个 plugin / MCP 是做什么的，以及它在你写代码时——由什么触发、何时介入、怎么接力。</p>
+      <div class="statline">
+        <span>🧩 3 插件 + 2 MCP 实例</span><span>🛡️ 6 道 Hook</span><span>🧠 35 Skill</span><span>🔌 1 引擎 2 实例</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 agenda -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">这页讲清楚</div>
+      <h2 class="head">这张图只回答<span class="acc">两件事</span></h2>
+      <div class="grid g2">
+        <div class="card c-plugin"><h3>① 每个是做什么的</h3><p>3 个插件 + 2 个 MCP 实例，各自的职责边界。先用「形态」给它们定调。</p></div>
+        <div class="card c-mcp"><h3>② 如何被调度的</h3><p>运行时谁来决定「现在该谁上」——Hook / Skill / MCP 工具 / Slash 四种触发逻辑。</p></div>
+      </div>
+      <p class="sub">理解了这四种调度方式，整套体系就不再是黑盒。</p>
+    </div>
+  </section>
+
+  <!-- 3 two forms -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">先分清两种交付形态</div>
+      <h2 class="head">Plugin 与 MCP：装进 Claude Code 的两种方式</h2>
+      <div class="grid g2">
+        <div class="card c-plugin">
+          <h3><span class="badge">形态一</span>Claude Code 插件</h3>
+          <p>用 <code>/plugin install</code> 安装。内部装两种东西：<b style="color:var(--ink)">Skill</b>（给 AI 的行为指引）+ <b style="color:var(--ink)">Hook</b>（挂在工具生命周期的确定性脚本）。</p>
+          <div class="mini" style="line-height:1.9">
+            <code>team-standards</code> 团队开发规范<br>
+            <code>project-coding-profiles</code> 项目编码画像<br>
+            <code>yoooni-daily-plugin</code> Yoooni 日常工具箱（含一键安装）
+          </div>
+        </div>
+        <div class="card c-mcpc">
+          <h3><span class="badge">形态二</span>MCP 服务</h3>
+          <p>用 <code>claude mcp add</code> 注册常驻进程（stdio），对外暴露一组<b style="color:var(--ink)">工具</b>。AI 需要时主动调用、按需取数，不灌满上下文。</p>
+          <div class="mini" style="line-height:1.9">
+            <code>domain-knowledge</code> 业务公共认知库<br>
+            <code>cross-topology</code> 跨项目拓扑库<br>
+            <span style="color:var(--ink-faint)">两者共用同一引擎、两个实例</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 four dispatch -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">核心</div>
+      <h2 class="head">四种调度方式 · 谁决定「现在该谁上」</h2>
+      <p style="margin-top:10px;font-size:14.5px;color:var(--ink-faint)">即 <b style="color:var(--hook)">Hook 钩子</b>（确定性·机械拦截）　<b style="color:var(--skill)">Skill 技能</b>（语义·LLM 判断）　<b style="color:var(--mcp)">MCP 工具</b>（按需·Agent 主动调）　<b style="color:var(--slash)">Slash 命令</b>（人工·用户显式）四种</p>
+      <div class="grid g4">
+        <div class="card c-hook"><h3><span class="badge">确定性</span></h3><div style="font-size:19px;font-weight:850;margin-top:8px">🛡️ Hook</div><div class="who">运行时调度·与 LLM 无关</div><p><code>PreToolUse</code> 工具调用前按 matcher 自动跑，可放行/警告/<b style="color:var(--ink)">硬阻断</b>。绕不过的防护栏。</p></div>
+        <div class="card c-skill"><h3><span class="badge">语义</span></h3><div style="font-size:19px;font-weight:850;margin-top:8px">🧠 Skill</div><div class="who">LLM 按 description 判断</div><p>把你的意图和技能描述比对，命中就加载这份「作业手册」。无需敲命令。</p></div>
+        <div class="card c-mcp"><h3><span class="badge">按需</span></h3><div style="font-size:19px;font-weight:850;margin-top:8px">📚 MCP 工具</div><div class="who">Agent 主动调用</div><p>需要业务/拓扑认知时主动查。渐进披露：<code>search</code>→<code>get</code>→<code>related</code>。</p></div>
+        <div class="card c-slash"><h3><span class="badge">人工</span></h3><div style="font-size:19px;font-weight:850;margin-top:8px">⌨️ Slash</div><div class="who">用户显式输入 /命令</div><p>你主动敲的 <code>/命令</code>（如 <code>/plugin install</code>）：<b style="color:var(--ink)">最确定</b>（敲啥执行啥、无歧义），但<b style="color:var(--ink)">用得最少</b>——日常你大多是<b style="color:var(--ink)">自然语言提需求</b>（那是触发 Skill / 让 AI 调 MCP，不算 Slash）。多用于安装注册等一次性动作。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4b lifecycle detail -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">第 4 页详解</div>
+      <h2 class="head">四种调度的<span class="acc">生命周期</span>：何时载入、何时触发</h2>
+
+      <div class="life">
+        <div class="lstage"><div class="ph">① 起点 · 人发起</div><div class="lt">⌨️ Slash / 需求</div><p>用户键入 <code>/命令</code> 或直接打字提需求——整件事的触发源，人指挥 AI。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">② 加载期 · 会话就位</div><div class="lt">🧠 Skill 描述 · 📚 MCP 工具表</div><p>AI 上下文里已就位：每个技能"何时用"的描述 + 可调外部工具清单。Hook 则由宿主从 hooks.json 注册，<b style="color:var(--ink)">AI 看不见</b>。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">③ 干活 · 按需触发</div><div class="lt">🧠 翻手册 · 📚 取数据</div><p>命中意图 → 载入该 Skill <b style="color:var(--ink)">全文</b>照做；需要业务/拓扑 → 主动调 MCP（先 search 摘要、再 get 正文）。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage" style="border-color:var(--hook)"><div class="ph" style="color:var(--hook)">④ 落地前 · 拦截</div><div class="lt">🛡️ Hook 安检</div><p>AI 每次"即将 Write/Edit/Bash" → 宿主在落盘前<b style="color:var(--ink)">自动</b>跑 hook：放行 / 警告 / <b style="color:var(--hook)">exit 2 阻断</b>。绕不过。</p></div>
+      </div>
+
+      <div class="keyline" style="margin-top:18px;border-left-color:var(--hook);background:#241a1a;font-size:clamp(12.5px,1.55vw,15px)">
+        🛡️ <b style="color:var(--hook)">Hook 凭什么能自动拦？</b> 真正写文件 / 跑命令的是<b style="color:var(--ink)">宿主</b>（Claude Code/Codex），不是模型——模型只<b style="color:var(--ink)">发"工具调用请求"</b>，宿主才<b style="color:var(--ink)">实际执行</b>，它卡在每次工具调用的咽喉，故能在执行前插一脚（大脑发令、手上装安检，绕不过）。
+        <br><b style="color:var(--hook)">拦截时机＝PreToolUse</b>：模型请求 Write/Edit/Bash → 宿主在<b style="color:var(--ink)">真正落盘/执行前</b>，把入参(路径/内容/命令)喂给 hook → <b style="color:var(--hook)">退出码 2＝拦下</b>(动作不发生、提示回灌让模型改)、<b>0＝放行</b>。(PostToolUse 只能事后补救，能"拦"的只有执行前的 PreToolUse)
+      </div>
+
+      <div class="rel">
+        <div class="relhead"><div>调度</div><div>何时载入（就位）</div><div>何时触发（起作用）</div><div>谁决定</div></div>
+        <div class="rrow skill"><div class="m">🧠 Skill 技能</div><div class="cell">会话开始：只载入"有哪些技能 + 各管啥"的<b>描述</b></div><div class="cell">对话命中 description → 载入该技能<b>全文</b>按它执行</div><div class="who">LLM 语义</div></div>
+        <div class="rrow mcp"><div class="m">📚 MCP 工具</div><div class="cell">连接后：外部工具清单（名+schema）进可用表</div><div class="cell">AI 判断需要外部数据 → <b>主动调用</b>、按需取</div><div class="who">Agent 主动</div></div>
+        <div class="rrow hook"><div class="m">🛡️ Hook 钩子</div><div class="cell">宿主启动：从 hooks.json 注册，<b>AI 不感知</b></div><div class="cell">AI 每次"即将执行工具" → 宿主<b>自动</b>安检/拦截</div><div class="who">运行时·确定性</div></div>
+        <div class="rrow slash"><div class="m">⌨️ Slash 命令</div><div class="cell">命令清单在宿主注册，用户可见</div><div class="cell">用户<b>显式键入</b> /命令（或直接提需求）</div><div class="who">人</div></div>
+      </div>
+
+      <div class="keyline" style="margin-top:18px;font-size:clamp(13px,1.6vw,16px)">🔗 关系链：<b>人(Slash/需求) ▶ Skill 领路 ▶ MCP 供料 ▶ AI 产出 ▶ Hook 把关 ▶ 落地</b>。<b style="color:var(--skill)">Skill/MCP 是 AI 主动</b>（按语义、按需），<b style="color:var(--slash)">Slash 人发起</b>、<b style="color:var(--hook)">Hook 被动拦截</b>。⚠️ Hook 不是"AI 记得自己的禁区"——AI 事前并不知道，是宿主在动作落地前替它把关，所以绕不过。</div>
+    </div>
+  </section>
+
+  <!-- 5b hook deep-dive -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">第 5 页详解 · Hook 拆解</div>
+      <h2 class="head">Hook 的<span class="acc">触发与判定</span>：绑定 → 喂数据 → 看退出码</h2>
+
+      <div style="margin-top:18px;font-size:clamp(12.5px,1.5vw,14.5px);color:var(--ink-soft);background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--hook);border-radius:12px;padding:12px 16px;line-height:1.7">
+        🛡️ <b style="color:var(--hook)">触发时序</b>：宿主启动读 <code>hooks.json</code> 登记 → 模型请求 <code>Bash / Write</code> → 命中 matcher → <b style="color:var(--ink)">执行前</b> spawn 脚本、<code>stdin</code> 喂 JSON（命令/路径/内容）→ 脚本判定 → <b style="color:var(--hook)">exit 2 拦</b> / <b>exit 0 放</b>
+      </div>
+
+      <div class="code" style="margin-top:16px">
+<span class="g">// ① 触发：hooks.json —— 把「事件+工具」绑到脚本，宿主启动时登记进事件表</span>
+"PreToolUse": [{
+  "matcher": <span class="y">"Bash"</span>,                          <span class="g">// 哪类工具调用前拦（Bash / Write|Edit…）</span>
+  "hooks": [{ "command": <span class="c">"node …/check-commit-no-ai-signature.js"</span> }]
+}]
+
+<span class="g">// ② 判定：脚本核心 —— 拿宿主喂来的命令，套「写死的正则」算真假（非 AI，确定性）</span>
+const cmd = payload.<span class="b">tool_input.command</span>;            <span class="g">// 宿主 stdin 喂来的 git commit 全文</span>
+if (!/\bgit\b.*\bcommit\b/i.test(cmd)) process.exit(<span class="c">0</span>);   <span class="g">// 不是 commit → 放行</span>
+const 命中 =
+   /(^|\n)\s*co-authored-by:.*\b(claude|anthropic)\b/i.test(cmd)   <span class="g">// 署名行指向 AI</span>
+   || /🤖|noreply@anthropic\.com/i.test(cmd);                  <span class="g">// 机器人 emoji / 机器邮箱</span>
+process.exit(命中 ? <span class="y">2</span> : <span class="c">0</span>);     <span class="g">// 命中 → exit 2 拦截；否则 exit 0 放行</span>
+      </div>
+
+      <div class="keyline" style="margin-top:16px;font-size:clamp(12.5px,1.55vw,15px)">
+        ▶ <b style="color:var(--hook)">命中示例</b>：提交信息结尾带 <code>Co-Authored-By: Claude &lt;noreply@anthropic.com&gt;</code> → 正则命中 → <b style="color:var(--hook)">exit 2，commit 被拦</b>，stderr 提示回灌、让模型删署名重提。
+        <br>⚖️ 判定是<b style="color:var(--ink)">确定性死规则</b>（正则/布尔，不是模型理解）：同输入永远同结果。规则写得越紧越少误判（正文普通提 "claude" 不命中）；留 <code>=warn / off</code> 旁路兜底。
+      </div>
+    </div>
+  </section>
+
+  <!-- 6b 拟人化关系 -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">拟人化总览 · 用人话理解</div>
+      <h2 class="head">把它想成：<span class="acc">一个超级员工</span> + 老板下令 + 技能点 + 外部资料库 + 安检</h2>
+
+      <div style="margin-top:20px;text-align:center;background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:14px;padding:15px 18px">
+        <div style="font-size:clamp(18px,2.4vw,24px);font-weight:850">🦸 超级员工 ＝ <span style="color:var(--primary)">AI 本体</span></div>
+        <div style="font-size:clamp(12.5px,1.5vw,15px);color:var(--ink-soft);margin-top:6px">手快、不知疲倦、什么都肯干——但要「武装」(技能 / 资料)才靠谱，要「约束」(安检)才放心。下面四个角色围着他转：</div>
+      </div>
+
+      <div class="grid g4" style="margin-top:18px">
+        <div class="card c-slash"><h3>👔 老板（你）</h3><div class="who">＝ Slash 命令</div><p>下达需求「做这个 / 改那个」——<b style="color:var(--ink)">一切的起点</b>，人发号施令。</p></div>
+        <div class="card c-skill"><h3>🎯 技能点</h3><div class="who">＝ Skill</div><p>员工内化的<b style="color:var(--ink)">本领 / 招式书</b>：先知道「我会哪些招」，命中场景就放对应招（先设计、按规范…）。</p></div>
+        <div class="card c-mcp"><h3>📚 外部资料库</h3><div class="who">＝ MCP</div><p>随时<b style="color:var(--ink)">打电话查的资料库 / 外援专家</b>：业务真理、DDL、跨项目地图，缺料就查、不瞎编。</p></div>
+        <div class="card c-hook"><h3>🛡️ 安检 / 纪委</h3><div class="who">＝ Hook</div><p><b style="color:var(--ink)">不在员工身上</b>，是公司装在流程上的关卡：他每次「交付 / 动手」前都要过安检，不合规当场拦、<b style="color:var(--hook)">绕不过</b>。</p></div>
+      </div>
+
+      <div class="keyline" style="margin-top:18px;font-size:clamp(13px,1.6vw,16px)">🎬 <b>老板下令(Slash) ▶ 超级员工凭技能点(Skill)干活、缺料就查外部资料库(MCP) ▶ 每次交付前过公司安检(Hook) ▶ 放行才落地</b>。技能点 / 外援是「他自己」的延伸（主动用）；安检是「公司」的外挂（被动拦、确定性）。</div>
+    </div>
+  </section>
+
+  <!-- 5 team-standards -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">逐个项目 · 做什么 + 怎么调度</div>
+      <div class="pd">
+        <div>
+          <div class="nm">⚖️ team-standards <span class="formtag p">插件</span></div>
+          <div class="pkg">26 skills + 6 hooks</div>
+          <div class="role">团队通用「流程监理 + 编码规范」：先设计后编码、规范提交、知识沉淀，覆盖研发全流程。</div>
+        </div>
+        <div class="dlist">
+          <div class="drow"><span class="mchip hook">HOOK</span><span class="tx"><b>PreToolUse·Bash（2 道）</b>：<code>check-git-commit-skill</code>（提交规范检查）、<code>check-commit-no-ai-signature</code>（AI 署名拦截）</span></div>
+          <div class="drow"><span class="mchip hook">HOOK</span><span class="tx"><b>PreToolUse·Write|Edit（4 道）</b>：<code>check-design-doc</code>（设计文档检查）、<code>check-backend-kg-readiness</code>（知识图谱预读）、<code>check-comment-density</code>（注释红线）、<code>check-sql-ddl-readiness</code>（写 SQL 前核对 DDL）</span></div>
+          <div class="drow"><span class="mchip skill">SKILL</span><span class="tx">语义触发 26 个，如：<code>design-doc-required</code>（先出设计文档）、<code>coding-standards-common</code>（通用编码规范）、<code>git-commit-standards</code>（提交规范）、<code>daily-work-log</code>（工作日志）…</span></div>
+          <div class="drow"><span class="tx" style="color:var(--ink-faint)">Hook 支持 <code style="color:var(--ink-faint)">warn / block / off</code> 环境变量调档</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 coding-profiles -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">逐个项目 · 做什么 + 怎么调度</div>
+      <div class="pd">
+        <div>
+          <div class="nm">🧷 project-coding-profiles <span class="formtag p">插件</span></div>
+          <div class="pkg">2 skills + 2 hooks</div>
+          <div class="role">项目专属「编码画像」：GBK/UTF-8 编码守护、前端控件红线、新模块脚手架。仅在登记过画像的项目内生效。</div>
+        </div>
+        <div class="dlist">
+          <div class="drow"><span class="mchip hook">HOOK</span><span class="tx"><b>PreToolUse·Write|Edit</b> → <code>check-file-encoding</code>（编码守护）：防 GBK 存量被 UTF-8 重存致乱码</span></div>
+          <div class="drow"><span class="mchip hook">HOOK</span><span class="tx"><b>写 WebRoot/**.{jsp,js}</b> → <code>check-frontend-controls</code>（前端控件红线）：拦原生 alert/confirm/prompt</span></div>
+          <div class="drow"><span class="mchip skill">SKILL</span><span class="tx"><code>encoding-guard</code>（编码守护指引：GBK↔UTF-8 回环）、<code>module-scaffold</code>（新模块脚手架：说"加个模块"自动生成骨架）</span></div>
+          <div class="drow"><span class="tx" style="color:var(--ink-faint)">仅当 <code style="color:var(--ink-faint)">profile.json</code> 的 rootMarkers 命中、且只查本次新增内容才触发</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 two MCP -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">逐个项目 · 两个 MCP</div>
+      <h2 class="head">业务认知 + 跨项目拓扑（<span class="acc">同一引擎</span>）</h2>
+      <div class="grid g2">
+        <div class="card c-mcpc">
+          <h3>📖 domain-knowledge</h3>
+          <div class="who">project-domain-knowledge · MCP</div>
+          <p>业务公共认知：计价/状态/流程/规则。「换代码重写也成立」的业务真理。</p>
+          <div class="mini">调度：Agent 按需 → <code>search_knowledge</code> → <code>get_knowledge</code> → <code>get_related</code>；<code>reload_knowledge</code> 热加载</div>
+        </div>
+        <div class="card c-mcpc">
+          <h3>🗺️ cross-topology</h3>
+          <div class="who">cross-project-topology · 复用同一 server.js</div>
+          <p>跨项目拓扑：调用链 / 数据流 / 接口契约 / 服务依赖。「当前怎么连」的实现级地图。</p>
+          <div class="mini">工具集与 domain-knowledge <b style="color:var(--ink)">完全一致</b>；靠 <code>DOMAIN_KB_DIR</code> 指向本仓库知识根</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 daily plugins -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">逐个项目 · 日常工具箱</div>
+      <div class="pd">
+        <div>
+          <div class="nm">🧰 yoooni-daily-plugin <span class="formtag p">插件</span></div>
+          <div class="pkg">7 skills</div>
+          <div class="role">Yoooni 日常工具箱：新人入职、本地启动、生产日志排查。也是整套体系的「总开关」。</div>
+        </div>
+        <div class="dlist">
+          <div class="drow"><span class="mchip skill">SKILL</span><span class="tx">语义触发：「我是新人怎么开始」「启动 Yoooni」「查生产日志」「装公司工具」…</span></div>
+          <div class="drow"><span class="mchip slash">SLASH</span><span class="tx"><code>yoooni-install-team-tools</code>：一键拉取+构建+注册前面四件套（team-standards / coding-profiles / domain-knowledge / cross-topology）</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 timeline 1 -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">它们怎么接力 · 让 AI 改一个「面料计价」功能</div>
+      <h2 class="head">调度时序（上半场）</h2>
+      <div class="steps">
+        <div class="step skill"><div class="num">1</div><div class="bd"><h4><span class="mchip skill">SKILL</span>你说「改一下计价逻辑」</h4><p><code>design-doc-required</code> 自动介入：先别写码，产出设计文档、定位代码坐标。</p></div></div>
+        <div class="step mcp"><div class="num">2</div><div class="bd"><h4><span class="mchip mcp">MCP</span>AI 查业务真理</h4><p>调 <code>domain-knowledge</code>：<code>search("计价")</code> → 取「计价口径」「成本构成」，不用你逐条口述。</p></div></div>
+        <div class="step mcp"><div class="num">3</div><div class="bd"><h4><span class="mchip mcp">MCP</span>AI 查跨项目链路</h4><p>调 <code>cross-topology</code>：看计价涉及哪些项目/接口，改动会牵动谁。</p></div></div>
+        <div class="step hook"><div class="num">4</div><div class="bd"><h4><span class="mchip hook">HOOK</span>即将写代码（拦截关卡）</h4><p><code>PreToolUse·Write</code> 触发多道 hook：设计文档？读过知识图谱？GBK 会乱码？前端用了原生弹窗？不合规 → 阻断。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 timeline 2 -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">它们怎么接力</div>
+      <h2 class="head">调度时序（下半场）</h2>
+      <div class="steps">
+        <div class="step skill"><div class="num">5</div><div class="bd"><h4><span class="mchip skill">SKILL</span>按规矩落代码</h4><p><code>coding-standards-common</code> + <code>encoding-guard</code>：分层、GBK 编码回环、命名规范。</p></div></div>
+        <div class="step hook"><div class="num">6</div><div class="bd"><h4><span class="mchip hook">HOOK</span>提交时再设一关</h4><p><code>PreToolUse·Bash</code> → <code>check-git-commit-skill</code>：大改没走提交规范 skill 就拦下。</p></div></div>
+        <div class="step skill"><div class="num">7</div><div class="bd"><h4><span class="mchip skill">SKILL</span>沉淀</h4><p><code>daily-work-log</code> 记日志；新业务规则回写 <code>domain-knowledge</code> 即时生效——下次别人直接复用。</p></div></div>
+      </div>
+      <div class="keyline">🔑 <b>Skill 先把你拉进流程 → MCP 喂认知 → Hook 每次落盘/提交把关 → Skill 收尾沉淀</b>。Hook 不讲情面（确定性阻断），Skill/MCP 灵活（按语义和需要）。</div>
+    </div>
+  </section>
+
+  <!-- 11 wiring -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">这套东西怎么装起来的</div>
+      <h2 class="head">注册接线 · <span class="acc">一个引擎，跑两个 MCP 实例</span></h2>
+      <div class="code">
+<span class="g"># 在 Claude Code 里说一句「安装公司团队工具」→ yoooni-install-team-tools skill 启动</span>
+
+<span class="mcp" style="color:var(--mcp)"># ① 脚本(install-team-tools.ps1) 自动执行 —— 你不用手敲</span>
+<span class="g">git clone/pull 2 个 MCP 仓</span>(project-domain-knowledge 引擎 + cross-project-topology 知识)  <span class="g"># 插件那 2 个不 clone</span>
+cd project-domain-knowledge && <span class="c">npm install</span> && <span class="c">npm run build</span>   <span class="g"># 构建唯一引擎</span>
+<span class="c">claude mcp add</span> <span class="b">domain-knowledge</span> -- node .../dist/server.js                 <span class="g"># 注册实例①</span>
+<span class="c">claude mcp add</span> <span class="b">cross-topology</span> -e <span class="y">DOMAIN_KB_DIR</span>=.../knowledge -- node .../dist/server.js  <span class="g"># 实例②(同引擎)</span>
+
+<span style="color:var(--slash)"># ② 唯一要你手敲（slash 命令，脚本只能打印、你照着敲）—— 在 Claude Code 会话里</span>
+<span class="y">/plugin marketplace add</span> https://gitee.com/wyoooni/team-standards.git          <span class="g"># 先注册市场(来源)</span>
+<span class="y">/plugin install</span> team-standards@team-standards                                  <span class="g"># 再从市场装</span>
+<span class="y">/plugin marketplace add</span> https://gitee.com/wyoooni/project-coding-profiles.git
+<span class="y">/plugin install</span> project-coding-profiles@project-coding-profiles
+<span class="y">/reload-plugins</span>                                                                <span class="g"># 重载生效</span>
+      </div>
+      <div class="keyline" style="margin-top:14px;font-size:clamp(12.5px,1.55vw,15px)">
+        ✅ <b style="color:var(--mcp)">① 脚本自动：只 clone 2 个 MCP 仓 + 构建 + 两个 claude mcp add</b>（幂等）。为什么只 2 个？<b style="color:var(--ink)">MCP 跑本地文件</b>（dist/server.js + knowledge 目录）必须 clone；<b style="color:var(--ink)">插件不用 clone</b>——走市场由 Claude Code 自取。
+        <br>⌨️ <b style="color:var(--slash)">② 插件两步、都得你手敲</b>：先 <code>/plugin marketplace add &lt;gitee 仓&gt;</code>（注册市场/来源）→ 再 <code>/plugin install &lt;插件&gt;@&lt;市场&gt;</code>。<b style="color:var(--ink)">没注册市场就装不了</b>；slash 命令脚本代不了，只能打印出来你照敲。
+      </div>
+      <div class="twoinst">
+        <div class="inst"><div class="h">🔌 domain-knowledge</div><p>引擎指向 <code>project-domain-knowledge/knowledge</code> · 业务真理（稳定少改）</p></div>
+        <div class="inst"><div class="h">🔌 cross-topology</div><p>同引擎 + <code>DOMAIN_KB_DIR</code> 指向 <code>cross-project-topology/knowledge</code> · 拓扑（随代码变）</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 closing -->
+  <section class="slide">
+    <div class="inner">
+      <span class="kchip">一句话收尾</span>
+      <div class="big-quote">四种调度各司其职：<br><em>Hook 把关、Skill 领路、MCP 供料、Slash 启动</em>。<br>你只管提需求，装备自动各就各位。</div>
+      <div class="legend">
+        <span class="l"><span class="d" style="background:var(--hook)"></span>Hook 确定性阻断</span>
+        <span class="l"><span class="d" style="background:var(--skill)"></span>Skill 语义领路</span>
+        <span class="l"><span class="d" style="background:var(--mcp)"></span>MCP 按需供料</span>
+        <span class="l"><span class="d" style="background:var(--slash)"></span>Slash 人工启动</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 自动维护尾页 -->
+  <section class="slide">
+    <div class="inner">
+      <div class="eyebrow">尾页 · 落地即自动维护</div>
+      <h2 class="head">装<span class="acc">一个插件</span>，全套自己保鲜</h2>
+
+      <div class="life" style="margin-top:22px">
+        <div class="lstage" style="border-color:var(--primary)"><div class="ph" style="color:var(--primary)">① 一次安装</div><div class="lt">yoooni-daily-plugin</div><p>一次 marketplace add + install，从此它当"管家"。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">② 开会话即刷</div><div class="lt">SessionStart hook</div><p>每天后台 git pull + 必要时重建公司 MCP 仓，不阻塞会话。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">③ 会话外也刷</div><div class="lt">Windows 计划任务</div><p>每 4 小时自动同步，Claude Code 没开也保持最新。</p></div>
+        <div class="larr">→</div>
+        <div class="lstage"><div class="ph">④ 插件有新版</div><div class="lt">自动提示 + 一键</div><p>新版提示带进上下文，一句"更新公司套件"即更。</p></div>
+      </div>
+
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card c-mcp"><h3>✅ MCP 层 = 全自动</h3><p>业务知识 / DDL / 引擎跑本地文件，<code>git pull</code> + 重建即最新，<b style="color:var(--ink)">零操作</b>。</p></div>
+        <div class="card c-slash"><h3>⚠️ 插件层 = 一键</h3><p>装/更新走 <code>/plugin</code> slash、脚本代不了；做到<b style="color:var(--ink)">自动检测 + 一句话更新</b>。</p></div>
+      </div>
+
+      <div class="big-quote" style="margin-top:20px;font-size:clamp(18px,2.6vw,28px)">规范、知识、套件——<em>装一次，之后自己保持最新</em>。<br>人只管提需求，工具自己进化。</div>
+    </div>
+  </section>
+
+</div>
+
+<!-- controls -->
+<div id="dots"></div>
+<div id="ctrl">
+  <button class="nav" id="prev" title="上一页 (←)">‹</button>
+  <span id="count">1 / 12</span>
+  <button class="nav" id="next" title="下一页 (→)">›</button>
+</div>
+<div id="hint">← → / 空格 翻页 · F 全屏 · Home/End 首末页</div>
+
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var n=slides.length, cur=0;
+  var prog=document.getElementById('prog'),count=document.getElementById('count'),dotsBox=document.getElementById('dots');
+  // build dots
+  slides.forEach(function(_,i){var d=document.createElement('i');d.onclick=function(){go(i)};dotsBox.appendChild(d);});
+  var dots=[].slice.call(dotsBox.children);
+  function render(){
+    slides.forEach(function(s,i){s.classList.toggle('active',i===cur);});
+    dots.forEach(function(d,i){d.classList.toggle('on',i===cur);});
+    count.textContent=(cur+1)+' / '+n;
+    prog.style.width=((cur)/(n-1)*100)+'%';
+    if(location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+  }
+  function go(i){cur=Math.max(0,Math.min(n-1,i));render();}
+  function next(){go(cur+1);} function prev(){go(cur-1);}
+  document.getElementById('next').onclick=next;
+  document.getElementById('prev').onclick=prev;
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next();}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){go(0);} else if(e.key==='End'){go(n-1);}
+    else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen&&document.exitFullscreen();}
+  });
+  // touch swipe
+  var x0=null;
+  document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50){dx<0?next():prev();}x0=null;});
+  // deep link
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=n)cur=h-1;
+  render();
+})();
+</script>
+</body>
+</html>

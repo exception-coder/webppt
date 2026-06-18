@@ -44,6 +44,11 @@
     }
     a.card .name { font-size: 1.15rem; font-weight: 600; }
     a.card .path { color: #94a3b8; font-size: .85rem; margin-top: .3em; }
+    h2.cat {
+      width: 100%; max-width: 960px; margin: 2.2em 0 .2em;
+      font-size: 1rem; font-weight: 600; letter-spacing: .04em;
+      color: #7dd3fc; text-transform: uppercase;
+    }
     footer { margin-top: auto; padding-top: 3rem; color: #64748b; font-size: .8rem; }
   </style>
 </head>
@@ -51,11 +56,12 @@
   <h1>webppt</h1>
   <p class="sub">Web PPT / 静态展示页面集合 · 提交即部署</p>
 
-  <!-- 新增 deck 后，在此添加一张卡片即可 -->
+  <!-- 新增分类：加一个 <h2 class="cat"> + 一个 .grid；新增 deck：在对应 .grid 里加一张卡片 -->
+  <h2 class="cat">Vibe Coding</h2>
   <div class="grid">
-    <a class="card" href="./decks/hello-deck/">
-      <div class="name">Hello Deck</div>
-      <div class="path">decks/hello-deck</div>
+    <a class="card" href="./decks/vibe-coding/dispatch-overview/">
+      <div class="name">AI 工具体系 · 调度全景</div>
+      <div class="path">decks/vibe-coding/dispatch-overview</div>
     </a>
   </div>
 
